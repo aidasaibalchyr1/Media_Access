@@ -1,0 +1,14 @@
+build/
+build-*/
+*.user
+*.user.*
+.qtcreator/
+.env
+*.zip
+*.dump
+*.bak
+selection.bin
+reports/
+backups/
+secrets/
+*password*

@@ -1,0 +1,8 @@
+*
+!Dockerfile
+!CMakeLists.txt
+!src/
+!src/**
+!db/
+!db/queries/
+!db/queries/*.sql

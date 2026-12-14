@@ -1,0 +1,52 @@
+services:
+  db:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: mediaaccess
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin-password
+    volumes:
+      - database:/var/lib/postgresql
+      - ./db/create-role.sh:/docker-entrypoint-initdb.d/01-create-role.sh:ro
+      - ./db/schema.sql:/docker-entrypoint-initdb.d/02-schema.sql:ro
+    secrets:
+      - admin-password
+      - app-password
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "postgres", "-d", "mediaaccess"]
+      interval: 3s
+      timeout: 3s
+      retries: 25
+    networks:
+      - internal
+  app:
+    build: .
+    user: "${APP_UID}:${APP_GID}"
+    environment:
+      DISPLAY: "${DISPLAY}"
+      QT_QPA_PLATFORM: xcb
+      QT_XCB_NO_MITSHM: "1"
+      XAUTHORITY: /tmp/mediaaccess.xauth
+      PGHOST: db
+      PGPORT: "5432"
+      PGDATABASE: mediaaccess
+      PGUSER: mediaaccess
+      MEDIAACCESS_DB_PASSWORD_FILE: /run/secrets/app-password
+      MEDIAACCESS_SELECTION_DIR: /data/mediaaccess
+    volumes:
+      - /tmp/.X11-unix:/tmp/.X11-unix:ro
+      - "${MEDIAACCESS_XAUTH}:/tmp/mediaaccess.xauth:ro"
+      - "${MEDIAACCESS_DATA_DIR}:/data/mediaaccess"
+    secrets:
+      - app-password
+    networks:
+      - internal
+secrets:
+  admin-password:
+    file: "${MEDIAACCESS_SECRET_DIR}/admin-password"
+  app-password:
+    file: "${MEDIAACCESS_SECRET_DIR}/app-password"
+volumes:
+  database:
+networks:
+  internal:
+    internal: true
